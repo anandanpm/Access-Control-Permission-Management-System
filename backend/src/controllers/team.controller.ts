@@ -5,7 +5,7 @@ import { body, validationResult } from 'express-validator';
 
 const teamService = new TeamService();
 
-export const getAllTeams = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getAllTeams = async (_req: AuthRequest, res: Response): Promise<void> => {
     try {
         const teams = await teamService.getAllTeams();
         res.json({ teams });

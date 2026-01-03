@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { TeamRepository } from '../repositories/team.repository';
 import { AuditLogRepository } from '../repositories/audit-log.repository';
 import { ITeam } from '../models/team.model';
@@ -31,7 +32,7 @@ export class TeamService {
         const team = await this.teamRepository.create(teamData);
 
         await this.auditLogRepository.create({
-            userId: createdBy,
+            userId: new mongoose.Types.ObjectId(createdBy),
             action: 'CREATE',
             resource: 'TEAM',
             resourceId: team._id.toString(),
@@ -50,7 +51,7 @@ export class TeamService {
 
         if (team) {
             await this.auditLogRepository.create({
-                userId: updatedBy,
+                userId: new mongoose.Types.ObjectId(updatedBy),
                 action: 'UPDATE',
                 resource: 'TEAM',
                 resourceId: id,
@@ -66,7 +67,7 @@ export class TeamService {
 
         if (team) {
             await this.auditLogRepository.create({
-                userId: deletedBy,
+                userId: new mongoose.Types.ObjectId(deletedBy),
                 action: 'DELETE',
                 resource: 'TEAM',
                 resourceId: id,

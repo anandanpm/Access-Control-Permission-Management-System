@@ -24,12 +24,27 @@ router.get(
 );
 
 // Create team - admin only
-router.post('/', requireAdmin, teamController.createTeam);
+router.post(
+    '/',
+    requireAdmin,
+    requirePermission(PermissionAction.CREATE, PermissionResource.TEAMS),
+    teamController.createTeam
+);
 
 // Update team - admin only
-router.put('/:id', requireAdmin, teamController.updateTeam);
+router.put(
+    '/:id',
+    requireAdmin,
+    requirePermission(PermissionAction.EDIT, PermissionResource.TEAMS),
+    teamController.updateTeam
+);
 
 // Delete team - admin only
-router.delete('/:id', requireAdmin, teamController.deleteTeam);
+router.delete(
+    '/:id',
+    requireAdmin,
+    requirePermission(PermissionAction.DELETE, PermissionResource.TEAMS),
+    teamController.deleteTeam
+);
 
 export default router;

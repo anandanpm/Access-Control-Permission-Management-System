@@ -55,4 +55,10 @@ router.delete('/:id/roles/:roleId', requireAdmin, userController.removeRole);
 // Assign team to user - admin only
 router.put('/:id/team', requireAdmin, userController.assignTeam);
 
+// Assign direct permission to user - admin only
+router.post('/:id/permissions', requireAdmin, userController.assignPermission);
+
+// Remove direct permission from user - admin only
+router.delete('/:id/permissions/:permissionId', requireAdmin, userController.removePermission);
+
 export default router;

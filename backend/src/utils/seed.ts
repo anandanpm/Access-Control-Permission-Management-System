@@ -149,6 +149,8 @@ const seedPermissions = async () => {
     }
 };
 
+import { UserRole } from '../models/user-role.model';
+
 const seedDefaultData = async () => {
     // Create default team
     let defaultTeam = await Team.findOne({ name: 'Engineering' });
@@ -172,8 +174,6 @@ const seedDefaultData = async () => {
             isAdmin: true,
         });
         console.log('✅ Created admin user');
-        console.log(`   Email: ${adminEmail}`);
-        console.log(`   Password: admin123`);
     }
 
     // Create regular user
@@ -189,20 +189,50 @@ const seedDefaultData = async () => {
             teamId: defaultTeam._id,
         });
         console.log('✅ Created regular user');
-        console.log(`   Email: ${userEmail}`);
-        console.log(`   Password: user123`);
+    }
+
+    // Create Super Admin role with ALL permissions
+    const allPermissions = await Permission.find({});
+    let superAdminRole = await Role.findOne({ name: 'Super Admin' });
+    if (!superAdminRole) {
+        superAdminRole = await Role.create({
+            name: 'Super Admin',
+            description: 'Full access to all system features',
+            permissions: allPermissions.map(p => p._id),
+        });
+        console.log('✅ Created Super Admin role');
+    }
+
+    // Assign Super Admin role to admin user
+    const existingAdminRole = await UserRole.findOne({ userId: adminUser._id, roleId: superAdminRole._id });
+    if (!existingAdminRole) {
+        await UserRole.create({
+            userId: adminUser._id,
+            roleId: superAdminRole._id,
+        });
+        console.log('✅ Assigned Super Admin role to admin user');
     }
 
     // Create basic user role with self-view permission
     const viewSelfPermission = await Permission.findOne({ name: 'view_users_self' });
-    let userRole = await Role.findOne({ name: 'Basic User' });
-    if (!userRole && viewSelfPermission) {
-        userRole = await Role.create({
+    let basicUserRole = await Role.findOne({ name: 'Basic User' });
+    if (!basicUserRole && viewSelfPermission) {
+        basicUserRole = await Role.create({
             name: 'Basic User',
             description: 'Basic user with self-view permission',
             permissions: [viewSelfPermission._id],
         });
         console.log('✅ Created Basic User role');
+    }
+
+    // Assign Basic User role to regular user
+    const existingUserRole = await UserRole.findOne({ userId: regularUser._id, roleId: basicUserRole?._id });
+    if (!existingUserRole && basicUserRole) {
+        await UserRole.create({
+            userId: regularUser._id,
+            roleId: basicUserRole._id,
+        });
+        console.log('✅ Assigned Basic User role to regular user');
     }
 };
 

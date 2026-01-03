@@ -3,12 +3,16 @@ import Layout from '../../components/Layout/Layout';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchTeams, createTeam, deleteTeam } from '../../store/slices/teamSlice';
 import Loading from '../../components/Common/Loading';
+import { useNotification } from '../../context/NotificationContext';
+import ConfirmModal from '../../components/Common/ConfirmModal';
 
 const Teams: React.FC = () => {
     const dispatch = useAppDispatch();
     const { teams, loading } = useAppSelector((state) => state.teams);
+    const { showSuccess, showError } = useNotification();
 
     const [showModal, setShowModal] = useState(false);
+    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
     const [formData, setFormData] = useState({
         name: '',
         description: '',
@@ -22,21 +26,23 @@ const Teams: React.FC = () => {
         e.preventDefault();
         try {
             await dispatch(createTeam(formData)).unwrap();
+            showSuccess('Team created successfully');
             setShowModal(false);
             setFormData({ name: '', description: '' });
             dispatch(fetchTeams());
-        } catch (err) {
-            alert('Failed to create team');
+        } catch (err: any) {
+            showError(err.message || 'Failed to create team');
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this team?')) {
-            try {
-                await dispatch(deleteTeam(id)).unwrap();
-            } catch (err) {
-                alert('Failed to delete team');
-            }
+        try {
+            await dispatch(deleteTeam(id)).unwrap();
+            showSuccess('Team deleted successfully');
+            setDeleteConfirm(null);
+        } catch (err: any) {
+            showError(err.message || 'Failed to delete team');
+            setDeleteConfirm(null);
         }
     };
 
@@ -68,7 +74,7 @@ const Teams: React.FC = () => {
                                 <td>
                                     <button
                                         className="btn btn-sm btn-danger"
-                                        onClick={() => handleDelete(team._id)}
+                                        onClick={() => setDeleteConfirm(team._id)}
                                     >
                                         Delete
                                     </button>
@@ -115,6 +121,16 @@ const Teams: React.FC = () => {
                     </div>
                 </div>
             )}
+            {/* Delete Confirmation Modal */}
+            <ConfirmModal
+                isOpen={!!deleteConfirm}
+                title="Delete Team"
+                message="Are you sure you want to delete this team? Users in this team will no longer have a team assigned."
+                onConfirm={() => deleteConfirm && handleDelete(deleteConfirm)}
+                onCancel={() => setDeleteConfirm(null)}
+                confirmText="Delete"
+                isDestructive
+            />
         </Layout>
     );
 };

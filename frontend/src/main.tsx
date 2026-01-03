@@ -6,12 +6,18 @@ import { store } from './store';
 import App from './App';
 import './index.css';
 
+import { NotificationProvider } from './context/NotificationContext';
+import Notification from './components/Common/Notification';
+
 ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
         <Provider store={store}>
-            <BrowserRouter>
-                <App />
-            </BrowserRouter>
+            <NotificationProvider>
+                <BrowserRouter>
+                    <Notification />
+                    <App />
+                </BrowserRouter>
+            </NotificationProvider>
         </Provider>
     </React.StrictMode>
 );

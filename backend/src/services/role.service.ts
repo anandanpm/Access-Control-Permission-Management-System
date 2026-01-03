@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { RoleRepository } from '../repositories/role.repository';
 import { AuditLogRepository } from '../repositories/audit-log.repository';
 import { IRole } from '../models/role.model';
@@ -28,10 +29,13 @@ export class RoleService {
             throw new Error('Role with this name already exists');
         }
 
-        const role = await this.roleRepository.create(roleData);
+        const role = await this.roleRepository.create({
+            ...roleData,
+            permissions: roleData.permissions?.map(id => new mongoose.Types.ObjectId(id))
+        } as any);
 
         await this.auditLogRepository.create({
-            userId: createdBy,
+            userId: new mongoose.Types.ObjectId(createdBy),
             action: 'CREATE',
             resource: 'ROLE',
             resourceId: role._id.toString(),
@@ -50,7 +54,7 @@ export class RoleService {
 
         if (role) {
             await this.auditLogRepository.create({
-                userId: updatedBy,
+                userId: new mongoose.Types.ObjectId(updatedBy),
                 action: 'UPDATE',
                 resource: 'ROLE',
                 resourceId: id,
@@ -66,7 +70,7 @@ export class RoleService {
 
         if (role) {
             await this.auditLogRepository.create({
-                userId: deletedBy,
+                userId: new mongoose.Types.ObjectId(deletedBy),
                 action: 'DELETE',
                 resource: 'ROLE',
                 resourceId: id,
@@ -83,7 +87,7 @@ export class RoleService {
 
         if (role) {
             await this.auditLogRepository.create({
-                userId: updatedBy,
+                userId: new mongoose.Types.ObjectId(updatedBy),
                 action: 'ADD_PERMISSIONS',
                 resource: 'ROLE',
                 resourceId: roleId,
@@ -99,7 +103,7 @@ export class RoleService {
 
         if (role) {
             await this.auditLogRepository.create({
-                userId: updatedBy,
+                userId: new mongoose.Types.ObjectId(updatedBy),
                 action: 'REMOVE_PERMISSION',
                 resource: 'ROLE',
                 resourceId: roleId,

@@ -1,6 +1,6 @@
-import { createSlice, createAsyncThunk, PayloadAction } from '@reduxjs/toolkit';
-import { authService } from '../services/authService';
-import { User } from '../types';
+import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
+import { authService } from '../../services/authService';
+import { User } from '../../types';
 
 interface AuthState {
     user: User | null;

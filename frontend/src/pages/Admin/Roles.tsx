@@ -5,11 +5,14 @@ import { fetchRoles, createRole, deleteRole } from '../../store/slices/roleSlice
 import { fetchAllPermissions } from '../../store/slices/permissionSlice';
 import { roleService } from '../../services/roleService';
 import Loading from '../../components/Common/Loading';
+import { useNotification } from '../../context/NotificationContext';
+import ConfirmModal from '../../components/Common/ConfirmModal';
 
 const Roles: React.FC = () => {
     const dispatch = useAppDispatch();
     const { roles, loading } = useAppSelector((state) => state.roles);
     const { permissions } = useAppSelector((state) => state.permissions);
+    const { showSuccess, showError } = useNotification();
 
     const [showModal, setShowModal] = useState(false);
     const [formData, setFormData] = useState({
@@ -20,6 +23,7 @@ const Roles: React.FC = () => {
 
     const [permModal, setPermModal] = useState<{ roleId: string; roleName: string } | null>(null);
     const [selectedPermissions, setSelectedPermissions] = useState<string[]>([]);
+    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
 
     useEffect(() => {
         dispatch(fetchRoles());
@@ -30,21 +34,23 @@ const Roles: React.FC = () => {
         e.preventDefault();
         try {
             await dispatch(createRole(formData)).unwrap();
+            showSuccess('Role created successfully');
             setShowModal(false);
             setFormData({ name: '', description: '', permissions: [] });
             dispatch(fetchRoles());
-        } catch (err) {
-            alert('Failed to create role');
+        } catch (err: any) {
+            showError(err.message || 'Failed to create role');
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this role?')) {
-            try {
-                await dispatch(deleteRole(id)).unwrap();
-            } catch (err) {
-                alert('Failed to delete role');
-            }
+        try {
+            await dispatch(deleteRole(id)).unwrap();
+            showSuccess('Role deleted successfully');
+            setDeleteConfirm(null);
+        } catch (err: any) {
+            showError(err.message || 'Failed to delete role');
+            setDeleteConfirm(null);
         }
     };
 
@@ -54,12 +60,12 @@ const Roles: React.FC = () => {
 
         try {
             await roleService.addPermissions(permModal.roleId, selectedPermissions);
-            alert('Permissions added successfully');
+            showSuccess('Permissions updated successfully');
             setPermModal(null);
             setSelectedPermissions([]);
             dispatch(fetchRoles());
-        } catch (err) {
-            alert('Failed to add permissions');
+        } catch (err: any) {
+            showError(err.message || 'Failed to add permissions');
         }
     };
 
@@ -95,13 +101,16 @@ const Roles: React.FC = () => {
                                 <td>
                                     <button
                                         className="btn btn-sm btn-secondary"
-                                        onClick={() => setPermModal({ roleId: role._id, roleName: role.name })}
+                                        onClick={() => {
+                                            setPermModal({ roleId: role._id, roleName: role.name });
+                                            setSelectedPermissions(role.permissions.map((p: any) => typeof p === 'string' ? p : p._id));
+                                        }}
                                     >
                                         Manage Permissions
                                     </button>
                                     <button
                                         className="btn btn-sm btn-danger"
-                                        onClick={() => handleDelete(role._id)}
+                                        onClick={() => setDeleteConfirm(role._id)}
                                         style={{ marginLeft: '8px' }}
                                     >
                                         Delete
@@ -192,6 +201,16 @@ const Roles: React.FC = () => {
                     </div>
                 </div>
             )}
+            {/* Delete Confirmation Modal */}
+            <ConfirmModal
+                isOpen={!!deleteConfirm}
+                title="Delete Role"
+                message="Are you sure you want to delete this role? This will affect all users assigned to this role."
+                onConfirm={() => deleteConfirm && handleDelete(deleteConfirm)}
+                onCancel={() => setDeleteConfirm(null)}
+                confirmText="Delete"
+                isDestructive
+            />
         </Layout>
     );
 };

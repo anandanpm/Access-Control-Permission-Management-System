@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { userService } from '../services/userService';
-import { User } from '../types';
+import { userService } from '../../services/userService';
+import { User } from '../../types';
 
 interface UserState {
     users: User[];

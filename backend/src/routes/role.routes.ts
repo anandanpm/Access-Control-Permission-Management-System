@@ -24,18 +24,43 @@ router.get(
 );
 
 // Create role - admin only
-router.post('/', requireAdmin, roleController.createRole);
+router.post(
+    '/',
+    requireAdmin,
+    requirePermission(PermissionAction.CREATE, PermissionResource.ROLES),
+    roleController.createRole
+);
 
 // Update role - admin only
-router.put('/:id', requireAdmin, roleController.updateRole);
+router.put(
+    '/:id',
+    requireAdmin,
+    requirePermission(PermissionAction.EDIT, PermissionResource.ROLES),
+    roleController.updateRole
+);
 
 // Delete role - admin only
-router.delete('/:id', requireAdmin, roleController.deleteRole);
+router.delete(
+    '/:id',
+    requireAdmin,
+    requirePermission(PermissionAction.DELETE, PermissionResource.ROLES),
+    roleController.deleteRole
+);
 
 // Add permissions to role - admin only
-router.post('/:id/permissions', requireAdmin, roleController.addPermissions);
+router.post(
+    '/:id/permissions',
+    requireAdmin,
+    requirePermission(PermissionAction.EDIT, PermissionResource.ROLES),
+    roleController.addPermissions
+);
 
 // Remove permission from role - admin only
-router.delete('/:id/permissions/:permissionId', requireAdmin, roleController.removePermission);
+router.delete(
+    '/:id/permissions/:permissionId',
+    requireAdmin,
+    requirePermission(PermissionAction.EDIT, PermissionResource.ROLES),
+    roleController.removePermission
+);
 
 export default router;

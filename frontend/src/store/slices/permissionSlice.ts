@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { permissionService } from '../services/permissionService';
-import { Permission } from '../types';
+import { permissionService } from '../../services/permissionService';
+import { Permission } from '../../types';
 
 interface PermissionState {
     permissions: Permission[];

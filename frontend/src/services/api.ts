@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
+const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5123/api';
 
 const api = axios.create({
     baseURL: API_URL,
@@ -27,7 +27,20 @@ api.interceptors.request.use(
 api.interceptors.response.use(
     (response) => response,
     (error) => {
-        if (error.response?.status === 401) {
+        // Extract a better error message if available
+        if (error.response?.data) {
+            const data = error.response.data;
+            if (data.error) {
+                error.message = data.error;
+            } else if (data.errors && Array.isArray(data.errors)) {
+                error.message = data.errors.map((e: any) => e.msg || e.message).join(', ');
+            } else if (data.message) {
+                error.message = data.message;
+            }
+        }
+
+        // Only redirect to login if we're not already trying to login/register
+        if (error.response?.status === 401 && !error.config?.url?.includes('/auth/login')) {
             // Token expired or invalid
             localStorage.removeItem('token');
             localStorage.removeItem('user');

@@ -40,16 +40,32 @@ const AuditLogs: React.FC = () => {
                         {logs.map((log) => (
                             <tr key={log._id}>
                                 <td style={{ fontSize: '13px' }}>{formatDate(log.createdAt)}</td>
-                                <td>{log.userId.name}</td>
+                                <td>{log.userId?.name || 'Unknown User'}</td>
                                 <td>
                                     <span className="badge badge-info">{log.action}</span>
                                 </td>
                                 <td>{log.resource}</td>
-                                <td style={{ fontSize: '13px', maxWidth: '200px' }}>
-                                    {log.resourceId && <div>ID: {log.resourceId}</div>}
-                                    {Object.keys(log.changes).length > 0 && (
-                                        <div style={{ color: 'var(--text-secondary)' }}>
-                                            {JSON.stringify(log.changes).substring(0, 100)}...
+                                <td style={{ fontSize: '12px', maxWidth: '300px' }}>
+                                    {log.resourceId && (
+                                        <div className="mb-1">
+                                            <strong>Target ID:</strong> {log.resourceId}
+                                        </div>
+                                    )}
+                                    {log.changes && Object.keys(log.changes).length > 0 && (
+                                        <div style={{
+                                            background: '#f8f9fa',
+                                            padding: '8px',
+                                            borderRadius: '4px',
+                                            border: '1px solid #eee',
+                                            overflowX: 'auto',
+                                            whiteSpace: 'pre-wrap',
+                                            fontFamily: 'monospace'
+                                        }}>
+                                            {Object.entries(log.changes).map(([key, value]) => (
+                                                <div key={key}>
+                                                    <span style={{ color: '#0056b3' }}>{key}:</span> {typeof value === 'object' ? JSON.stringify(value) : String(value)}
+                                                </div>
+                                            ))}
                                         </div>
                                     )}
                                 </td>

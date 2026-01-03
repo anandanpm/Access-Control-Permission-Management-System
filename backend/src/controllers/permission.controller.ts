@@ -4,7 +4,7 @@ import { PermissionService } from '../services/permission.service';
 
 const permissionService = new PermissionService();
 
-export const getAllPermissions = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getAllPermissions = async (_req: AuthRequest, res: Response): Promise<void> => {
     try {
         const permissions = await permissionService.getAllPermissions();
         res.json({ permissions });

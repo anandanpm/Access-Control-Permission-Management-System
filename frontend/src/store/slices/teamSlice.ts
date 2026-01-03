@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { teamService } from '../services/teamService';
-import { Team } from '../types';
+import { teamService } from '../../services/teamService';
+import { Team } from '../../types';
 
 interface TeamState {
     teams: Team[];

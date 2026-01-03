@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { roleService } from '../services/roleService';
-import { Role } from '../types';
+import { roleService } from '../../services/roleService';
+import { Role } from '../../types';
 
 interface RoleState {
     roles: Role[];

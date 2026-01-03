@@ -1,6 +1,6 @@
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
-import { auditService } from '../services/auditService';
-import { AuditLog } from '../types';
+import { auditService } from '../../services/auditService';
+import { AuditLog } from '../../types';
 
 interface AuditState {
     logs: AuditLog[];

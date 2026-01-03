@@ -48,15 +48,25 @@ export class PermissionService {
     ): Promise<{ hasPermission: boolean; scope?: PermissionScope }> {
         const permissions = await this.getUserPermissions(userId);
 
-        const matchingPermission = permissions.find(
+        const matchingPermissions = permissions.filter(
             (p) => p.action === action && p.resource === resource
         );
 
-        if (matchingPermission) {
-            return { hasPermission: true, scope: matchingPermission.scope };
+        if (matchingPermissions.length === 0) {
+            return { hasPermission: false };
         }
 
-        return { hasPermission: false };
+        // Prioritize scope: GLOBAL > TEAM > SELF
+        const scopes = matchingPermissions.map(p => p.scope);
+        let bestScope = PermissionScope.SELF;
+
+        if (scopes.includes(PermissionScope.GLOBAL)) {
+            bestScope = PermissionScope.GLOBAL;
+        } else if (scopes.includes(PermissionScope.TEAM)) {
+            bestScope = PermissionScope.TEAM;
+        }
+
+        return { hasPermission: true, scope: bestScope };
     }
 
     async checkScopeAccess(

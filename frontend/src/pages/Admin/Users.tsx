@@ -4,16 +4,22 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { fetchUsers, createUser, deleteUser } from '../../store/slices/userSlice';
 import { fetchRoles } from '../../store/slices/roleSlice';
 import { fetchTeams } from '../../store/slices/teamSlice';
+import { fetchAllPermissions } from '../../store/slices/permissionSlice';
 import { userService } from '../../services/userService';
 import Loading from '../../components/Common/Loading';
+import { useNotification } from '../../context/NotificationContext';
+import ConfirmModal from '../../components/Common/ConfirmModal';
 
 const Users: React.FC = () => {
     const dispatch = useAppDispatch();
     const { users, loading } = useAppSelector((state) => state.users);
     const { roles } = useAppSelector((state) => state.roles);
     const { teams } = useAppSelector((state) => state.teams);
+    const { permissions } = useAppSelector((state) => state.permissions);
+    const { showSuccess, showError } = useNotification();
 
     const [showModal, setShowModal] = useState(false);
+    const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
     const [formData, setFormData] = useState({
         email: '',
         password: '',
@@ -29,31 +35,41 @@ const Users: React.FC = () => {
         expirationDate: '',
     });
 
+    const [permModal, setPermModal] = useState<{ userId: string; userName: string } | null>(null);
+    const [permAssignment, setPermAssignment] = useState({
+        permissionId: '',
+        startDate: '',
+        expirationDate: '',
+    });
+
     useEffect(() => {
         dispatch(fetchUsers());
         dispatch(fetchRoles());
         dispatch(fetchTeams());
+        dispatch(fetchAllPermissions());
     }, [dispatch]);
 
     const handleCreate = async (e: React.FormEvent) => {
         e.preventDefault();
         try {
             await dispatch(createUser(formData)).unwrap();
+            showSuccess('User created successfully');
             setShowModal(false);
             setFormData({ email: '', password: '', name: '', isAdmin: false, teamId: '' });
             dispatch(fetchUsers());
-        } catch (err) {
-            alert('Failed to create user');
+        } catch (err: any) {
+            showError(err.message || 'Failed to create user');
         }
     };
 
     const handleDelete = async (id: string) => {
-        if (window.confirm('Are you sure you want to delete this user?')) {
-            try {
-                await dispatch(deleteUser(id)).unwrap();
-            } catch (err) {
-                alert('Failed to delete user');
-            }
+        try {
+            await dispatch(deleteUser(id)).unwrap();
+            showSuccess('User deleted successfully');
+            setDeleteConfirm(null);
+        } catch (err: any) {
+            showError(err.message || 'Failed to delete user');
+            setDeleteConfirm(null);
         }
     };
 
@@ -68,12 +84,32 @@ const Users: React.FC = () => {
                 roleAssignment.startDate || undefined,
                 roleAssignment.expirationDate || undefined
             );
-            alert('Role assigned successfully');
+            showSuccess('Role assigned successfully');
             setRoleModal(null);
             setRoleAssignment({ roleId: '', startDate: '', expirationDate: '' });
             dispatch(fetchUsers());
-        } catch (err) {
-            alert('Failed to assign role');
+        } catch (err: any) {
+            showError(err.message || 'Failed to assign role');
+        }
+    };
+
+    const handleAssignPermission = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!permModal) return;
+
+        try {
+            await userService.assignPermission(
+                permModal.userId,
+                permAssignment.permissionId,
+                permAssignment.startDate || undefined,
+                permAssignment.expirationDate || undefined
+            );
+            showSuccess('Direct permission assigned successfully');
+            setPermModal(null);
+            setPermAssignment({ permissionId: '', startDate: '', expirationDate: '' });
+            dispatch(fetchUsers());
+        } catch (err: any) {
+            showError(err.message || 'Failed to assign direct permission');
         }
     };
 
@@ -120,8 +156,15 @@ const Users: React.FC = () => {
                                         Assign Role
                                     </button>
                                     <button
+                                        className="btn btn-sm btn-secondary"
+                                        onClick={() => setPermModal({ userId: user._id, userName: user.name })}
+                                        style={{ marginLeft: '8px' }}
+                                    >
+                                        Direct Permission
+                                    </button>
+                                    <button
                                         className="btn btn-sm btn-danger"
-                                        onClick={() => handleDelete(user._id)}
+                                        onClick={() => setDeleteConfirm(user._id)}
                                         style={{ marginLeft: '8px' }}
                                     >
                                         Delete
@@ -260,6 +303,69 @@ const Users: React.FC = () => {
                     </div>
                 </div>
             )}
+
+            {/* Assign Direct Permission Modal */}
+            {permModal && (
+                <div className="modal-overlay" onClick={() => setPermModal(null)}>
+                    <div className="modal" onClick={(e) => e.stopPropagation()}>
+                        <h3>Assign Direct Permission to {permModal.userName}</h3>
+                        <form onSubmit={handleAssignPermission}>
+                            <div className="form-group">
+                                <label className="form-label">Permission</label>
+                                <select
+                                    className="form-select"
+                                    value={permAssignment.permissionId}
+                                    onChange={(e) => setPermAssignment({ ...permAssignment, permissionId: e.target.value })}
+                                    required
+                                >
+                                    <option value="">Select Permission</option>
+                                    {permissions.map((perm) => (
+                                        <option key={perm._id} value={perm._id}>
+                                            {perm.name} ({perm.scope})
+                                        </option>
+                                    ))}
+                                </select>
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Start Date (Optional)</label>
+                                <input
+                                    type="datetime-local"
+                                    className="form-input"
+                                    value={permAssignment.startDate}
+                                    onChange={(e) => setPermAssignment({ ...permAssignment, startDate: e.target.value })}
+                                />
+                            </div>
+                            <div className="form-group">
+                                <label className="form-label">Expiration Date (Optional)</label>
+                                <input
+                                    type="datetime-local"
+                                    className="form-input"
+                                    value={permAssignment.expirationDate}
+                                    onChange={(e) => setPermAssignment({ ...permAssignment, expirationDate: e.target.value })}
+                                />
+                            </div>
+                            <div className="modal-buttons">
+                                <button type="button" className="btn btn-secondary" onClick={() => setPermModal(null)}>
+                                    Cancel
+                                </button>
+                                <button type="submit" className="btn btn-primary">
+                                    Assign Permission
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            )}
+            {/* Delete Confirmation Modal */}
+            <ConfirmModal
+                isOpen={!!deleteConfirm}
+                title="Delete User"
+                message="Are you sure you want to delete this user? This action cannot be undone."
+                onConfirm={() => deleteConfirm && handleDelete(deleteConfirm)}
+                onCancel={() => setDeleteConfirm(null)}
+                confirmText="Delete"
+                isDestructive
+            />
         </Layout>
     );
 };

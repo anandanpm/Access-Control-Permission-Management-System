@@ -1,5 +1,5 @@
 import { User, IUser } from '../models/user.model';
-import mongoose from 'mongoose';
+
 
 export class UserRepository {
     async findAll(): Promise<IUser[]> {
@@ -20,7 +20,8 @@ export class UserRepository {
 
     async create(userData: Partial<IUser>): Promise<IUser> {
         const user = new User(userData);
-        return user.save();
+        await user.save();
+        return user.populate('teamId');
     }
 
     async update(id: string, userData: Partial<IUser>): Promise<IUser | null> {

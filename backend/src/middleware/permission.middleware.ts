@@ -39,7 +39,7 @@ export const requirePermission = (action: PermissionAction, resource: Permission
 
 export const checkScopeAccess = async (
     req: AuthRequest,
-    res: Response,
+    _res: Response,
     targetUserId?: string
 ): Promise<boolean> => {
     const requestingUserId = req.user?.userId;

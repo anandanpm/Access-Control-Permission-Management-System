@@ -5,7 +5,7 @@ import { body, validationResult } from 'express-validator';
 
 const roleService = new RoleService();
 
-export const getAllRoles = async (req: AuthRequest, res: Response): Promise<void> => {
+export const getAllRoles = async (_req: AuthRequest, res: Response): Promise<void> => {
     try {
         const roles = await roleService.getAllRoles();
         res.json({ roles });

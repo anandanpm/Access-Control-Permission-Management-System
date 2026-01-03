@@ -217,3 +217,52 @@ export const assignTeam = [
         }
     },
 ];
+
+export const assignPermission = [
+    body('permissionId').isMongoId(),
+    body('startDate').optional().isISO8601(),
+    body('expirationDate').optional().isISO8601(),
+    async (req: AuthRequest, res: Response): Promise<void> => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                res.status(400).json({ errors: errors.array() });
+                return;
+            }
+
+            const { id } = req.params;
+            const { permissionId, startDate, expirationDate } = req.body;
+            const assignedBy = req.user?.userId!;
+
+            const userPermission = await userService.assignPermission(
+                id,
+                permissionId,
+                startDate ? new Date(startDate) : undefined,
+                expirationDate ? new Date(expirationDate) : undefined,
+                assignedBy
+            );
+
+            res.status(201).json({ userPermission });
+        } catch (error: any) {
+            res.status(400).json({ error: error.message });
+        }
+    },
+];
+
+export const removePermission = async (req: AuthRequest, res: Response): Promise<void> => {
+    try {
+        const { id, permissionId } = req.params;
+        const removedBy = req.user?.userId!;
+
+        const success = await userService.removePermission(id, permissionId, removedBy);
+
+        if (!success) {
+            res.status(404).json({ error: 'Direct permission assignment not found' });
+            return;
+        }
+
+        res.json({ message: 'Permission removed successfully' });
+    } catch (error: any) {
+        res.status(500).json({ error: error.message });
+    }
+};

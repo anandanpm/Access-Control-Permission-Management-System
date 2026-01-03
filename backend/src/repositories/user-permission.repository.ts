@@ -9,8 +9,10 @@ export class UserPermissionRepository {
         const now = new Date();
         return UserPermission.find({
             userId,
-            $or: [{ startDate: { $lte: now } }, { startDate: null }],
-            $or: [{ expirationDate: { $gte: now } }, { expirationDate: null }],
+            $and: [
+                { $or: [{ startDate: { $lte: now } }, { startDate: null }] },
+                { $or: [{ expirationDate: { $gte: now } }, { expirationDate: null }] },
+            ],
         })
             .populate('permissionId')
             .exec();

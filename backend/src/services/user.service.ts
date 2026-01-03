@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import { UserRepository } from '../repositories/user.repository';
 import { UserRoleRepository } from '../repositories/user-role.repository';
 import { UserPermissionRepository } from '../repositories/user-permission.repository';
@@ -56,10 +57,11 @@ export class UserService {
         const user = await this.userRepository.create({
             ...userData,
             password: hashedPassword,
-        });
+            teamId: userData.teamId ? new mongoose.Types.ObjectId(userData.teamId) : undefined,
+        } as any);
 
         await this.auditLogRepository.create({
-            userId: createdBy,
+            userId: new mongoose.Types.ObjectId(createdBy),
             action: 'CREATE',
             resource: 'USER',
             resourceId: user._id.toString(),
@@ -84,7 +86,7 @@ export class UserService {
 
         if (user) {
             await this.auditLogRepository.create({
-                userId: updatedBy,
+                userId: new mongoose.Types.ObjectId(updatedBy),
                 action: 'UPDATE',
                 resource: 'USER',
                 resourceId: id,
@@ -108,7 +110,7 @@ export class UserService {
 
         if (user) {
             await this.auditLogRepository.create({
-                userId: deletedBy,
+                userId: new mongoose.Types.ObjectId(deletedBy),
                 action: 'DELETE',
                 resource: 'USER',
                 resourceId: id,
@@ -141,7 +143,7 @@ export class UserService {
 
         if (assignedBy) {
             await this.auditLogRepository.create({
-                userId: assignedBy,
+                userId: new mongoose.Types.ObjectId(assignedBy),
                 action: 'ASSIGN_ROLE',
                 resource: 'USER',
                 resourceId: userId,
@@ -157,7 +159,7 @@ export class UserService {
 
         if (result.deletedCount > 0 && removedBy) {
             await this.auditLogRepository.create({
-                userId: removedBy,
+                userId: new mongoose.Types.ObjectId(removedBy),
                 action: 'REMOVE_ROLE',
                 resource: 'USER',
                 resourceId: userId,
@@ -174,7 +176,7 @@ export class UserService {
 
         if (user && assignedBy) {
             await this.auditLogRepository.create({
-                userId: assignedBy,
+                userId: new mongoose.Types.ObjectId(assignedBy),
                 action: 'ASSIGN_TEAM',
                 resource: 'USER',
                 resourceId: userId,
@@ -189,5 +191,54 @@ export class UserService {
         }
 
         return null;
+    }
+
+    async assignPermission(
+        userId: string,
+        permissionId: string,
+        startDate?: Date,
+        expirationDate?: Date,
+        assignedBy?: string
+    ): Promise<any> {
+        const existing = await this.userPermissionRepository.findByUserAndPermission(userId, permissionId);
+        if (existing) {
+            throw new Error('Permission already directly assigned to user');
+        }
+
+        const userPermission = await this.userPermissionRepository.create({
+            userId,
+            permissionId,
+            startDate,
+            expirationDate,
+        } as any);
+
+        if (assignedBy) {
+            await this.auditLogRepository.create({
+                userId: new mongoose.Types.ObjectId(assignedBy),
+                action: 'ASSIGN_PERMISSION',
+                resource: 'USER',
+                resourceId: userId,
+                changes: { permissionId, startDate, expirationDate },
+            });
+        }
+
+        return userPermission;
+    }
+
+    async removePermission(userId: string, permissionId: string, removedBy?: string): Promise<boolean> {
+        const result = await this.userPermissionRepository.deleteByUserAndPermission(userId, permissionId);
+
+        if (result.deletedCount > 0 && removedBy) {
+            await this.auditLogRepository.create({
+                userId: new mongoose.Types.ObjectId(removedBy),
+                action: 'REMOVE_PERMISSION',
+                resource: 'USER',
+                resourceId: userId,
+                changes: { permissionId },
+            });
+            return true;
+        }
+
+        return false;
     }
 }

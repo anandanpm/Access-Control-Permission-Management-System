@@ -9,10 +9,18 @@ export class UserRoleRepository {
         const now = new Date();
         return UserRole.find({
             userId,
-            $or: [{ startDate: { $lte: now } }, { startDate: null }],
-            $or: [{ expirationDate: { $gte: now } }, { expirationDate: null }],
+            $and: [
+                { $or: [{ startDate: { $lte: now } }, { startDate: null }] },
+                { $or: [{ expirationDate: { $gte: now } }, { expirationDate: null }] },
+            ],
         })
-            .populate('roleId')
+            .populate({
+                path: 'roleId',
+                populate: {
+                    path: 'permissions',
+                    model: 'Permission'
+                }
+            })
             .exec();
     }
 
